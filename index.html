@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coqbooth</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <button id="themeToggle" class="theme-btn">🌓</button>
+  <nav class="navbar">
+    <ul>
+      <li><a href="game.html">Game</a></li>
+      <li><a href="support.html">Support</a></li>
+      <li><a href="feedback.html">Feedback</a></li>
+    </ul>
+  </nav>
+
+  <section class="welcome-screen">
+    <h1 class="title">Let's Make Memories!</h1>
+    <button onclick="window.location.href='frame.php'">Start</button>  
+</section>
+
+  <section class="game-section">
+    <canvas id="gameCanvas" width="600" height="150"></canvas>
+  </section>
+
+  <footer>
+    <div class="footer-links">
+      <a href="https://www.instagram.com/crashkisses/">About Dev</a> |
+      <a href="feedback.html">Feedback</a> |
+      <a href="support.html">Support</a>
+    </div>
+    <p>&copy; 2025 Coqbooth</p>
+  </footer>
+
+  <script>
+    const toggleBtn = document.getElementById("themeToggle");
+    const body = document.body;
+
+
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "dark") {
+      body.classList.add("dark-mode");
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      body.classList.toggle("dark-mode");
+      localStorage.setItem("theme", body.classList.contains("dark-mode") ? "dark" : "light");
+    });
+  </script>
+
+  <script src="pixelgame.js"></script>
+</body>
+</html>

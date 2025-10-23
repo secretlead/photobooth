@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retake Photo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      background: #fffafc;
+      font-family: 'Press Start 2P', cursive;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px;
+    }
+    video {
+      width: 100%;
+      max-width: 480px;
+      border: 4px dashed #ff80ab;
+      border-radius: 12px;
+      transform: scaleX(-1);
+    }
+    button {
+      background: #ff80ab;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      box-shadow: 2px 2px 0 #d63f73;
+      cursor: pointer;
+      font-size: 10px;
+      font-family: 'Press Start 2P', cursive;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .filter-scroll-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-scroll {
+      display: flex;
+      overflow: hidden;
+      gap: 10px;
+      width: 300px;
+      scroll-behavior: smooth;
+    }
+    .filter-scroll button {
+      min-width: 100px;
+      flex-shrink: 0;
+    }
+    .timer-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    #timerDisplay {
+      font-size: 12px;
+      color: #ff4081;
+    }
+  </style>
+</head>
+<body>
+  <video id="video" autoplay muted playsinline></video>
+  <div id="timerDisplay"></div>
+
+  <div class="controls">
+    <div class="filter-scroll-wrapper">
+      <button onclick="scrollFilter(-1)">&lt;</button>
+      <div class="filter-scroll" id="filterButtons">
+        <button onclick="applyFilter('none')">No Filter</button>
+        <button onclick="applyFilter('grayscale(1)')">Grayscale</button>
+        <button onclick="applyFilter('sepia(1)')">Sepia</button>
+        <button onclick="applyFilter('brightness(1.2)')">Bright</button>
+        <button onclick="applyFilter('contrast(1.5)')">Contrast</button>
+        <button onclick="applyFilter('blur(2px)')">Soft Blur</button>
+        <button onclick="applyFilter('hue-rotate(90deg)')">Green Tint</button>
+        <button onclick="applyFilter('hue-rotate(270deg)')">Pink Tint</button>
+        <button onclick="applyFilter('saturate(2)')">Comic</button>
+      </div>
+      <button onclick="scrollFilter(1)">&gt;</button>
+    </div>
+
+    <div class="timer-buttons">
+      <button onclick="startCountdown(3)">3s</button>
+      <button onclick="startCountdown(5)">5s</button>
+      <button onclick="startCountdown(10)">10s</button>
+    </div>
+
+    <button onclick="startCountdown(3)">📸 Take Photo</button>
+  </div>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const filterButtons = document.getElementById('filterButtons');
+    let currentFilter = 'none';
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      .then(stream => video.srcObject = stream)
+      .catch(err => alert('Camera access denied'));
+
+    function applyFilter(filter) {
+      currentFilter = filter;
+      video.style.filter = currentFilter;
+    }
+
+    function startCountdown(seconds) {
+      let count = seconds;
+      timerDisplay.textContent = count;
+      const interval = setInterval(() => {
+        count--;
+        timerDisplay.textContent = count > 0 ? count : '';
+        if (count <= 0) {
+          clearInterval(interval);
+          takePhoto();
+        }
+      }, 1000);
+    }
+
+    function takePhoto() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.filter = currentFilter;
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+      const dataURL = canvas.toDataURL('image/png');
+      const retakeIndex = parseInt(localStorage.getItem('retakeIndex') || '0');
+      const photos = JSON.parse(localStorage.getItem('photos') || '[]');
+      photos[retakeIndex] = dataURL;
+      localStorage.setItem('photos', JSON.stringify(photos));
+
+      // ⬇ Kirim langsung ke parent agar update preview tanpa refresh
+      window.parent.postMessage({ type: 'photoUpdated', index: retakeIndex, photo: dataURL }, '*');
+      window.parent.postMessage('closeCamera', '*');
+    }
+
+    function scrollFilter(direction) {
+      const scrollAmount = 120;
+      filterButtons.scrollLeft += direction * scrollAmount;
+      if (direction > 0 && filterButtons.scrollLeft + filterButtons.clientWidth >= filterButtons.scrollWidth) {
+        filterButtons.scrollLeft = 0;
+      } else if (direction < 0 && filterButtons.scrollLeft <= 0) {
+        filterButtons.scrollLeft = filterButtons.scrollWidth;
+      }
+    }
+  </script>
+</body>
+</html>

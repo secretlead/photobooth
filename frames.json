@@ -1,0 +1,22 @@
+[
+  {
+    "nama": "Cute Pink",
+    "path": "frames/frame1.png",
+    "keyword": "cute pink retro"
+  },
+  {
+    "nama": "Vintage Film",
+    "path": "frames/frame2.png",
+    "keyword": "retro vintage film 90s"
+  },
+  {
+    "nama": "Pastel Dream",
+    "path": "frames/frame3.png",
+    "keyword": "pastel soft cute"
+  },
+  {
+    "nama": "Blue Vibe",
+    "path": "frames/frame5.png",
+    "keyword": "pastel blue"
+  }
+]

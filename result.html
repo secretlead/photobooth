@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=270, initial-scale=1.0" />
+  <title>Result - Coqbooth</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px;
+      background: #fffafc; color: #333;
+      font-family: 'Press Start 2P', cursive;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 20px;
+    }
+    h1 { font-size: 16px; text-align: center; }
+    .main-section {
+      display: flex; flex-direction: row;
+      gap: 20px;
+    }
+    .strip-preview {
+      width: 270px; position: relative;
+      transition: transform 0.3s ease;
+    }
+    .strip-preview:hover {
+      transform: scale(1.03);
+    }
+    canvas {
+      width: 100%; height: auto;
+      display: block; z-index: 1;
+    }
+    .overlay-frame {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .sidebar {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 16px;
+    }
+    .button-group {
+      display: flex; gap: 10px;
+      flex-wrap: wrap; justify-content: center;
+    }
+    button {
+      padding: 10px 16px;
+      background-color: #ff80ab;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #d63f73;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 8px;
+    }
+    .popup-close {
+      position: fixed;
+      top: calc(50% - 280px);
+      left: calc(50% + 395px);
+      font-size: 16px;
+      color: #ff80ab;
+      background: none;
+      border: none;
+      font-family: 'Press Start 2P', cursive;
+      cursor: pointer;
+      z-index: 10001;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎉 Memories Captured! 🎉</h1>
+  <div class="main-section">
+    <div class="strip-preview">
+      <canvas id="finalStrip" width="810" height="1368"></canvas>
+      <img id="frameOverlay" class="overlay-frame" src="frame2.png" alt="Frame Overlay" />
+    </div>
+    <div class="sidebar">
+      <button onclick="downloadImage()">⬇ Download</button>
+      <div class="button-group">
+        <button onclick="retakePhoto(0)">Retake 1</button>
+        <button onclick="retakePhoto(1)">Retake 2</button>
+        <button onclick="retakePhoto(2)">Retake 3</button>
+      </div>
+      <div class="button-group">
+        <button onclick="toggleMirror(0)">Mirror 1</button>
+        <button onclick="toggleMirror(1)">Mirror 2</button>
+        <button onclick="toggleMirror(2)">Mirror 3</button>
+      </div>
+      <button onclick="goBack()">← Back</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('finalStrip');
+    const ctx = canvas.getContext('2d');
+    const frameOverlay = document.getElementById('frameOverlay');
+    const photos = JSON.parse(localStorage.getItem('photos') || '[]');
+    const selectedFrame = localStorage.getItem('selectedFrame') || 'frame2.png';
+    const mirrorStates = [false, false, false];
+
+    function renderStrip() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const frameWidth = 810;
+      const frameHeight = 456;
+      const ratio = 16 / 9;
+
+      photos.slice(0, 3).forEach((src, index) => {
+        const img = new Image();
+        img.onload = () => {
+          const cropHeight = img.height;
+          const cropWidth = cropHeight * ratio;
+          const sx = (img.width - cropWidth) / 2;
+
+          ctx.save();
+          if (mirrorStates[index]) {
+            ctx.translate(frameWidth, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(img, sx, 0, cropWidth, cropHeight, 0, index * frameHeight, frameWidth, frameHeight);
+          } else {
+            ctx.drawImage(img, sx, 0, cropWidth, cropHeight, 0, index * frameHeight, frameWidth, frameHeight);
+          }
+          ctx.restore();
+        };
+        img.src = src;
+      });
+    }
+
+    function downloadImage() {
+      const tempCanvas = document.createElement('canvas');
+      const tempCtx = tempCanvas.getContext('2d');
+      const frameImg = new Image();
+      tempCanvas.width = 800;
+      tempCanvas.height = 1368;
+
+      const ratio = 16 / 9;
+      frameImg.onload = () => {
+        const drawNext = (i) => {
+          if (i >= 3) {
+            tempCtx.drawImage(frameImg, 0, 0, 810, 1368);
+            const link = document.createElement('a');
+            link.download = 'photostrip.png';
+            link.href = tempCanvas.toDataURL('image/png');
+            link.click();
+            return;
+          }
+
+          const img = new Image();
+          img.onload = () => {
+            const cropHeight = img.height;
+            const cropWidth = cropHeight * ratio;
+            const sx = (img.width - cropWidth) / 2;
+
+            tempCtx.save();
+            if (mirrorStates[i]) {
+              tempCtx.translate(810, 0);
+              tempCtx.scale(-1, 1);
+              tempCtx.drawImage(img, sx, 0, cropWidth, cropHeight, 0, i * 456, 810, 456);
+            } else {
+              tempCtx.drawImage(img, sx, 0, cropWidth, cropHeight, 0, i * 456, 810, 456);
+            }
+            tempCtx.restore();
+
+            drawNext(i + 1);
+          };
+          img.src = photos[i];
+        };
+        drawNext(0);
+      };
+      frameImg.src = frameOverlay.src;
+    }
+
+    function retakePhoto(index) {
+      localStorage.setItem('retakeIndex', index);
+      const iframe = document.createElement('iframe');
+      iframe.src = 'retake.html';
+      Object.assign(iframe.style, {
+        position: 'fixed',
+        top: '50%', left: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: '820px',
+        height: '570px',
+        border: '5px solid #ff80ab',
+        borderRadius: '20px',
+        zIndex: '9999'
+      });
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'popup-close';
+      closeBtn.innerText = '✖';
+      closeBtn.onclick = () => {
+        document.body.removeChild(iframe);
+        document.body.removeChild(closeBtn);
+        renderStrip();
+      };
+
+      document.body.appendChild(iframe);
+      document.body.appendChild(closeBtn);
+    }
+
+    function toggleMirror(index) {
+      mirrorStates[index] = !mirrorStates[index];
+      renderStrip();
+    }
+
+    function goBack() {
+      window.location.href = 'index.html';
+    }
+
+    window.onload = () => {
+      frameOverlay.src = selectedFrame;
+      renderStrip();
+    };
+
+    window.addEventListener('message', (e) => {
+      if (e.data === 'closeCamera') {
+        const iframe = document.querySelector('iframe');
+        const closeBtn = document.querySelector('.popup-close');
+        if (iframe) document.body.removeChild(iframe);
+        if (closeBtn) document.body.removeChild(closeBtn);
+        renderStrip();
+      }
+    });
+  </script>
+</body>
+</html>
